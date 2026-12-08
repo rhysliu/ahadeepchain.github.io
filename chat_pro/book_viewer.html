@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图书查看器 - Deepchain深链智能助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        .book-viewer-container {
+            width: 100%;
+            min-height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .book-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .header-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .back-button {
+            position: absolute;
+            left: 20px;
+            color: white;
+            text-decoration: none;
+            font-size: 0.9rem;
+            padding: 8px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .book-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .book-info {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .book-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .book-description {
+            font-size: 1.1rem;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .book-covers-section {
+            margin-bottom: 40px;
+        }
+
+        .book-covers-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .book-covers-container {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .book-cover-item {
+            text-align: center;
+            max-width: 300px;
+        }
+
+        .book-cover-label {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .book-cover-image {
+            width: 200px;
+            height: 280px;
+            object-fit: cover;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+
+        .book-cover-image:hover {
+            transform: scale(1.05);
+        }
+
+        .book-toc-section {
+            margin-bottom: 40px;
+        }
+
+        .book-toc-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .book-toc-container {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        .book-toc-item {
+            text-align: center;
+            max-width: 800px;
+        }
+
+        .book-toc-label {
+            font-size: 1.1rem;
+            color: #666;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .book-toc-image {
+            width: 100%;
+            max-width: 800px;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+
+        .book-toc-image:hover {
+            transform: scale(1.02);
+        }
+
+        .book-toc-image.fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            z-index: 10000;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 0;
+            cursor: zoom-out;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2rem;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            .book-content {
+                padding: 20px;
+            }
+            
+            .book-covers-container {
+                gap: 20px;
+            }
+            
+            .book-cover-image {
+                width: 150px;
+                height: 210px;
+            }
+            
+            .book-toc-container {
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="book-viewer-container">
+        <div class="book-header">
+            <a href="index.html" class="back-button">← 返回聊天</a>
+            <img src="logo.jpg" alt="Logo" class="header-logo">
+            <span>图书查看器</span>
+        </div>
+        
+        <div class="book-content" id="bookContent">
+            <div class="loading">正在加载图书内容...</div>
+        </div>
+    </div>
+
+    <script>
+        // 获取URL参数
+        function getUrlParameter(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        // 创建图书内容
+        function createBookContent() {
+            const bookType = getUrlParameter('book');
+            const bookContent = document.getElementById('bookContent');
+            
+            if (!bookType) {
+                bookContent.innerHTML = '<div class="loading">未指定图书类型</div>';
+                return;
+            }
+
+            let content = '';
+            
+            if (bookType === '1') {
+                content = `
+                    <div class="book-info">
+                        <div class="book-title">书籍1 - 专业检索知识库</div>
+                        <div class="book-description">包含丰富的专业知识和检索内容，为用户提供准确的信息查询服务。</div>
+                    </div>
+                    
+                    <div class="book-covers-section">
+                        <div class="book-covers-title">📚 书籍封面</div>
+                        <div class="book-covers-container">
+                            <div class="book-cover-item">
+                                <div class="book-cover-label">书籍封面</div>
+                                <img src="book/书1封面.jpg" alt="书籍1封面" class="book-cover-image" onclick="openFullscreen(this)">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="book-toc-section">
+                        <div class="book-toc-title">📋 目录内容</div>
+                        <div class="book-toc-container">
+                            <div class="book-toc-item">
+                                <div class="book-toc-label">目录 - 第一部分</div>
+                                <img src="book/书1目录1.png" alt="书籍1目录1" class="book-toc-image" onclick="openFullscreen(this)">
+                            </div>
+                            <div class="book-toc-item">
+                                <div class="book-toc-label">目录 - 第二部分</div>
+                                <img src="book/书1目录2.png" alt="书籍1目录2" class="book-toc-image" onclick="openFullscreen(this)">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (bookType === '2') {
+                content = `
+                    <div class="book-info">
+                        <div class="book-title">书籍2 - 专业检索知识库</div>
+                        <div class="book-description">包含丰富的专业知识和检索内容，为用户提供准确的信息查询服务。</div>
+                    </div>
+                    
+                    <div class="book-covers-section">
+                        <div class="book-covers-title">📚 书籍封面</div>
+                        <div class="book-covers-container">
+                            <div class="book-cover-item">
+                                <div class="book-cover-label">书籍封面1</div>
+                                <img src="book/书2封面.jpg" alt="书籍2封面1" class="book-cover-image" onclick="openFullscreen(this)">
+                            </div>
+                            <div class="book-cover-item">
+                                <div class="book-cover-label">书籍封面2</div>
+                                <img src="book/书2封面2.jpg" alt="书籍2封面2" class="book-cover-image" onclick="openFullscreen(this)">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="book-toc-section">
+                        <div class="book-toc-title">📋 目录内容</div>
+                        <div class="book-toc-container">
+                            <div class="book-toc-item">
+                                <div class="book-toc-label">目录 - 第一部分</div>
+                                <img src="book/书2目录1.jpg" alt="书籍2目录1" class="book-toc-image" onclick="openFullscreen(this)">
+                            </div>
+                            <div class="book-toc-item">
+                                <div class="book-toc-label">目录 - 第二部分</div>
+                                <img src="book/书2目录2.jpg" alt="书籍2目录2" class="book-toc-image" onclick="openFullscreen(this)">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                content = '<div class="loading">未知的图书类型</div>';
+            }
+            
+            bookContent.innerHTML = content;
+        }
+
+        // 全屏显示图片
+        function openFullscreen(img) {
+            if (img.classList.contains('fullscreen')) {
+                img.classList.remove('fullscreen');
+            } else {
+                img.classList.add('fullscreen');
+            }
+        }
+
+        // 点击全屏图片外部区域关闭
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('fullscreen')) {
+                e.target.classList.remove('fullscreen');
+            }
+        });
+
+        // 页面加载完成后创建内容
+        document.addEventListener('DOMContentLoaded', createBookContent);
+    </script>
+</body>
+</html>

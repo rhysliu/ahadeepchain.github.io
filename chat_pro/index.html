@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 智能助手</title>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: stretch;
+            justify-content: stretch;
+        }
+
+        .chat-container {
+            width: 100%;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 0;
+            box-shadow: none;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            position: relative;
+        }
+
+        .back-link {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            color: white;
+            text-decoration: none;
+            font-size: 0.9rem;
+            padding: 8px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .back-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .book-showcase {
+            position: relative;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            max-height: 50vh;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .book-showcase.show {
+            transform: translateY(0);
+        }
+
+        .book-toggle {
+        
+        /* 邀请码对话框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 15% auto;
+            padding: 0;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.3rem;
+        }
+
+        .close {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover {
+            opacity: 0.7;
+        }
+
+        .modal-body {
+            padding: 30px;
+            text-align: center;
+        }
+
+        .modal-body p {
+            margin-bottom: 25px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        #inviteCodeInput {
+            flex: 1;
+            max-width: 300px;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        #inviteCodeInput:focus {
+            border-color: #667eea;
+        }
+
+        .verify-btn {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .verify-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .message {
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-top: 15px;
+        }
+
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+            position: fixed;
+            bottom: 130px;
+            right: 120px;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .book-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .book-toggle.show {
+            transform: rotate(180deg) scale(1.1);
+        }
+
+        .book-showcase h3 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .book-container {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        .book-item {
+            text-align: center;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+
+        .book-covers-row {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+
+        .book-cover-wrapper {
+            text-align: center;
+        }
+
+        .book-cover {
+            width: 120px;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            margin-bottom: 10px;
+            transition: transform 0.3s ease;
+        }
+
+        .book-cover:hover {
+            transform: scale(1.05);
+        }
+
+        .book-toc {
+            width: 1080px;
+            height: 720px;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            margin-bottom: 12px;
+            transition: transform 0.3s ease;
+            background: white;
+            border: 1px solid #e0e0e0;
+            max-width: 100%;
+        }
+
+        .book-toc:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        .book-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .book-cover {
+            cursor: pointer;
+        }
+
+        .book-toc {
+            display: none;
+            transition: all 0.3s ease;
+        }
+
+        .book-toc.show {
+            display: block;
+        }
+
+        .book-item.expanded .book-toc {
+            display: block;
+        }
+
+        .header-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-height: 0;
+            margin-bottom: 200px;
+        }
+
+        .message {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .avatar.user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .avatar.bot {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .message-content {
+            max-width: 90%;
+            padding: 15px 18px;
+            border-radius: 18px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.bot .message-content {
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 5px;
+        }
+
+        .reasoning-section {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            color: #856404;
+            line-height: 1.6;
+        }
+
+        .reasoning-section strong {
+            color: #d63031;
+        }
+
+        .answer-section {
+            color: #2d3436;
+            line-height: 1.8;
+        }
+
+        .answer-section p {
+            margin: 0 0 12px 0;
+        }
+
+        .answer-section p:last-child {
+            margin-bottom: 0;
+        }
+
+        .answer-section strong {
+            color: #2d3436;
+            font-weight: 600;
+        }
+
+        .answer-section em {
+            font-style: italic;
+            color: #636e72;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 0;
+            color: #666;
+            font-style: italic;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        .chat-input {
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 1000;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 15px;
+            height: auto;
+            min-height: 120px;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .message-input {
+            width: 100%;
+            min-height: 50px;
+            max-height: 120px;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 16px;
+            resize: none;
+            outline: none;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .send-icon {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        .book-toggle-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .book-toggle-container .book-toggle {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .book-toggle-container .book-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .mode-btn {
+            padding: 8px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 20px;
+            background: white;
+            color: #666;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            width: auto;
+            white-space: nowrap;
+        }
+
+        .mode-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+            transform: translateY(-1px);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .book-showcase {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 1px solid #e9ecef;
+        }
+
+        .book-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .book-showcase h3 {
+            margin: 0;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .book-showcase .book-toggle {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .book-showcase .book-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .book-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .book-item {
+            text-align: center;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .book-item:hover {
+            transform: translateY(-3px);
+        }
+
+        .book-image {
+            width: 100%;
+            max-width: 150px;
+            height: auto;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .book-title {
+            font-size: 0.9rem;
+            color: #333;
+            margin: 5px 0;
+            font-weight: 500;
+        }
+
+        .book-description {
+            font-size: 0.8rem;
+            color: #666;
+            margin: 0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .welcome-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0 40px 0;
+        }
+
+        .welcome-message {
+            text-align: left;
+            color: #666;
+            font-style: italic;
+            flex: 1;
+        }
+
+        .welcome-header .book-toggle {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 20px;
+            flex-shrink: 0;
+            z-index: 1001;
+            position: relative;
+        }
+
+        .welcome-header .book-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 滚动条样式 */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .chat-container {
+                width: 100%;
+                height: 100vh;
+            }
+            
+            .message-content {
+                max-width: 95%;
+            }
+            
+            .chat-messages {
+                padding: 10px 5px;
+            }
+            
+            .chat-header {
+                font-size: 1.2rem;
+                padding: 15px;
+            }
+        }
+
+        .rag-section { background: #fffbe6; border-left: 4px solid #f7b500; margin: 10px 0; padding: 10px; font-size: 0.95em; color: #333; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <img src="logo.jpg" alt="Logo" class="header-logo">
+            Deepchain深链智能助手
+            <a href="../index.html" class="back-link">返回Deepchain</a>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-header">
+                <div class="welcome-message">
+                    欢迎使用 Aha DeepChain 深链智能助手！🤖<br>
+                    我具备强大的推理和分析能力，请提出您的问题。
+                </div>
+            </div>
+            
+            <!-- 专业检索书籍展示 -->
+            <div class="book-showcase" id="bookShowcase">
+                <div class="book-header">
+                    <h3>📚 专业检索知识库</h3>
+                </div>
+                <div class="book-container">
+                    <div class="book-item" data-book="1">
+                        <div class="book-label">书籍1封面</div>
+                        <img src="book/书1封面.jpg" alt="书籍1封面" class="book-cover" onclick="openBookViewer(1)">
+                        <div class="book-label">目录1</div>
+                        <img src="book/书1目录1.png" alt="书籍1目录1" class="book-toc">
+                        <div class="book-label">目录2</div>
+                        <img src="book/书1目录2.png" alt="书籍1目录2" class="book-toc">
+                    </div>
+                    <div class="book-item" data-book="2">
+                        <div class="book-covers-row">
+                            <div class="book-cover-wrapper">
+                                <div class="book-label">书籍2封面1</div>
+                                <img src="book/书2封面.jpg" alt="书籍2封面1" class="book-cover" onclick="openBookViewer(2)">
+                            </div>
+                            <div class="book-cover-wrapper">
+                                <div class="book-label">书籍2封面2</div>
+                                <img src="book/书2封面2.jpg" alt="书籍2封面2" class="book-cover" onclick="openBookViewer(2)">
+                            </div>
+                        </div>
+                        <div class="book-label">目录1</div>
+                        <img src="book/书2目录1.jpg" alt="书籍2目录1" class="book-toc">
+                        <div class="book-label">目录2</div>
+                        <img src="book/书2目录2.jpg" alt="书籍2目录2" class="book-toc">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chat-input">
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <textarea 
+                        id="messageInput" 
+                        class="message-input" 
+                        placeholder="输入您的问题..."
+                        rows="1"
+                    ></textarea>
+                </div>
+                <button id="sendButton" class="send-button" onclick="sendMessage()">
+                    <svg class="send-icon" viewBox="0 0 24 24">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- 知识库切换按钮 -->
+            <div class="book-toggle-container">
+                <button class="book-toggle" onclick="toggleBookShowcase()" title="隐藏知识库">
+                    📚
+                </button>
+            </div>
+            
+            <!-- 模式选择按钮 -->
+            <div class="mode-selector">
+                <button class="mode-btn" data-mode="rag" onclick="selectMode('rag')">
+                    🔍 专业检索
+                </button>
+                <button class="mode-btn" data-mode="expert" onclick="selectMode('expert')">
+                    🏢 行业检索
+                </button>
+            </div>
+
+
+        </div>
+    </div>
+    
+    <!-- 邀请码输入对话框 -->
+    <div id="inviteCodeModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🔐 邀请码验证</h3>
+                <span class="close" onclick="closeInviteCodeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p>您已达到免费提问次数限制（5次）。请输入邀请码以继续使用AI助手服务。</p>
+                <div class="input-group">
+                    <input type="text" id="inviteCodeInput" placeholder="请输入邀请码" maxlength="20">
+                    <button onclick="verifyInviteCode()" class="verify-btn">验证</button>
+                </div>
+                <div id="inviteCodeMessage" class="message"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        let selectedMode = 'rag'; // 默认模式
+
+        // 自动调整输入框高度
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        // 回车发送消息
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 模式选择函数
+        function selectMode(mode) {
+            selectedMode = mode;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
+        }
+
+        // 切换书籍目录显示
+        function toggleBookToc(bookNumber) {
+            const bookItem = document.querySelector(`[data-book="${bookNumber}"]`);
+            const tocs = bookItem.querySelectorAll('.book-toc');
+            
+            // 切换展开状态
+            if (bookItem.classList.contains('expanded')) {
+                // 收起目录
+                bookItem.classList.remove('expanded');
+                tocs.forEach(toc => {
+                    toc.classList.remove('show');
+                });
+            } else {
+                // 展开目录
+                bookItem.classList.add('expanded');
+                tocs.forEach(toc => {
+                    toc.classList.add('show');
+                });
+            }
+        }
+
+        // 切换书籍展示区域显示
+        function toggleBookShowcase() {
+            const bookShowcase = document.getElementById('bookShowcase');
+            const bookToggle = document.querySelector('.book-toggle');
+            
+            if (bookShowcase.style.display === 'none') {
+                // 显示书籍展示
+                bookShowcase.style.display = 'block';
+                bookToggle.textContent = '📚';
+                bookToggle.title = '隐藏知识库';
+            } else {
+                // 隐藏书籍展示
+                bookShowcase.style.display = 'none';
+                bookToggle.textContent = '📖';
+                bookToggle.title = '显示知识库';
+            }
+        }
+
+        // 打开图书查看器
+        function openBookViewer(bookNumber) {
+            window.open(`book_viewer.html?book=${bookNumber}`, '_blank');
+        }
+
+        function addMessage(content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = `avatar ${isUser ? 'user' : 'bot'}`;
+            avatar.textContent = isUser ? '我' : 'AI';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            if (isUser) {
+                messageContent.textContent = content;
+            } else {
+                // 处理AI回复，可能包含思考过程
+                messageContent.innerHTML = content;
+            }
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            return messageContent;
+        }
+
+        function addTypingIndicator() {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+            messageDiv.id = 'typingMessage';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar bot';
+            avatar.textContent = 'AI';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'typing-indicator';
+            typingIndicator.innerHTML = `
+                正在思考
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+            
+            messageContent.appendChild(typingIndicator);
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            return messageContent;
+        }
+
+        function removeTypingIndicator() {
+            const typingMessage = document.getElementById('typingMessage');
+            if (typingMessage) {
+                typingMessage.remove();
+            }
+        }
+
+        // 添加请求延迟机制
+        let lastRequestTime = 0;
+        const REQUEST_DELAY = 2000; // 2秒延迟
+        
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+            
+            // 检查请求频率
+            const now = Date.now();
+            if (now - lastRequestTime < REQUEST_DELAY) {
+                const remainingTime = Math.ceil((REQUEST_DELAY - (now - lastRequestTime)) / 1000);
+                addMessage(`请等待 ${remainingTime} 秒后再发送消息。`, false);
+                return;
+            }
+            lastRequestTime = now;
+
+            // 根据选择的模式添加标记
+            let finalMessage = message;
+            if (selectedMode === 'rag') {
+                finalMessage = `【RAG】${message}`;
+            } else if (selectedMode === 'expert') {
+                finalMessage = `【行业检索】${message}`;
+            }
+
+            // 禁用输入和按钮
+            messageInput.disabled = true;
+            sendButton.disabled = true;
+
+            // 添加用户消息
+            addMessage(message, true);
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+
+            // 添加打字指示器
+            const typingContent = addTypingIndicator();
+
+            try {
+                let url = `/chat_pro/ask?question=${encodeURIComponent(finalMessage)}`;
+                if (selectedMode === 'rag') {
+                    url += `&mode=rag`;
+                } else if (selectedMode === 'expert') {
+                    url += `&mode=expert`;
+                }
+                
+                // 使用 fetch API 替代 EventSource，以便获取状态码
+                const response = await fetch(url);
+                
+                // 检查HTTP状态码
+                if (response.status === 429) {
+                    // 429 状态码：请求次数限制，显示邀请码对话框
+                    removeTypingIndicator();
+                    addMessage('您已达到免费提问次数限制（5次）。请输入邀请码以继续使用AI助手服务。', false);
+                    showInviteCodeModal();
+                    messageInput.disabled = false;
+                    sendButton.disabled = false;
+                    messageInput.focus();
+                    return;
+                }
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                // 处理流式响应
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let reasoningContent = '';
+                let answerContent = '';
+                let isFirstChunk = true;
+                let currentMessageDiv = null;
+                
+                try {
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        
+                        const chunk = decoder.decode(value);
+                        const lines = chunk.split('\n');
+                        
+                        for (const line of lines) {
+                            if (line.startsWith('data: ')) {
+                                const dataStr = line.slice(6);
+                                
+                                if (dataStr === '[DONE]') {
+                                    // 重新启用输入
+                                    messageInput.disabled = false;
+                                    sendButton.disabled = false;
+                                    messageInput.focus();
+                                    return;
+                                }
+                                
+                                try {
+                                    const data = JSON.parse(dataStr);
+                                    console.log('解析后的数据:', data);
+                                    
+                                    if (data.content) {
+                                        if (isFirstChunk) {
+                                            removeTypingIndicator();
+                                            currentMessageDiv = addMessage('', false);
+                                            isFirstChunk = false;
+                                        }
+                                        answerContent += data.content;
+                                        updateMessageContent(currentMessageDiv, reasoningContent, answerContent);
+                                    }
+                                    
+                                    if (data.rag_context) {
+                                        showRagContext(data.rag_context);
+                                    }
+                                    
+                                    // 处理错误情况
+                                    if (data.error) {
+                                        console.error('服务器错误:', data.error);
+                                        if (isFirstChunk) {
+                                            removeTypingIndicator();
+                                            currentMessageDiv = addMessage('抱歉，处理过程中出现错误：' + data.error, false);
+                                            isFirstChunk = false;
+                                        }
+                                    }
+                                    
+                                    // 处理邀请码验证状态
+                                    if (data.status === 'need_invite_code') {
+                                        console.log('需要邀请码验证:', data.message);
+                                        removeTypingIndicator();
+                                        addMessage(data.message, false);
+                                        showInviteCodeModal();
+                                        return;
+                                    }
+                                    
+                                    if (data.status === 'invite_verified') {
+                                        console.log('邀请码验证成功:', data.message);
+                                        removeTypingIndicator();
+                                        addMessage(data.message, false);
+                                        return;
+                                    }
+                                } catch (parseError) {
+                                    console.error('JSON解析错误:', parseError.message);
+                                    console.error('原始数据:', dataStr);
+                                    
+                                    if (isFirstChunk) {
+                                        removeTypingIndicator();
+                                        currentMessageDiv = addMessage('抱歉，数据解析出现问题，请重试。', false);
+                                        isFirstChunk = false;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    reader.releaseLock();
+                }
+
+            } catch (error) {
+                removeTypingIndicator();
+                addMessage(`错误：${error.message}`, false);
+                messageInput.disabled = false;
+                sendButton.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        function renderKatexInElement(element) {
+            if (window.renderMathInElement) {
+                renderMathInElement(element, {
+                    delimiters: [
+                        {left: "$", right: "$", display: false},
+                        {left: "$$", right: "$$", display: true},
+                        {left: "\\(", right: "\\)", display: false},
+                        {left: "\\[", right: "\\]", display: true}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function updateMessageContent(messageDiv, reasoningContent, answerContent) {
+            if (!messageDiv) return;
+            let finalContent = "";
+            if (answerContent) {
+                // 处理回答内容，移除【回答】标记
+                let cleanAnswer = answerContent.replace(/【回答】/g, '').trim();
+                if (cleanAnswer) {
+                    finalContent = `<div class="answer-section">${formatText(cleanAnswer)}</div>`;
+                }
+            }
+            messageDiv.innerHTML = finalContent;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            // KaTeX公式渲染
+            renderKatexInElement(messageDiv);
+        }
+
+        function formatText(text) {
+            // 处理Markdown格式
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // 加粗
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')              // 斜体
+                .replace(/•\s*(.*)/g, '• $1')                      // 列表项
+                .replace(/\n\n/g, '</p><p>')                       // 段落分隔
+                .replace(/\n/g, '<br>')                            // 换行
+                .replace(/^(.*)/, '<p>$1')                         // 开始段落
+                .replace(/(.*)$/, '$1</p>');                       // 结束段落
+        }
+
+        function showRagContext(context) {
+            const ragDiv = document.createElement('div');
+            ragDiv.className = 'rag-section';
+            ragDiv.innerHTML = `<strong>RAG原文片段:</strong><pre>${context}</pre>`;
+            chatMessages.appendChild(ragDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            // KaTeX公式渲染
+            renderKatexInElement(ragDiv);
+        }
+
+        // 历史记录管理函数
+
+
+        async function clearHistory() {
+            if (confirm('确定要清除所有对话历史吗？')) {
+                try {
+                    const response = await fetch('/clear_history');
+                    const data = await response.json();
+                    alert(data.message);
+                    updateHistoryCount(0);
+                } catch (error) {
+                    console.error('清除历史记录失败:', error);
+                    alert('清除历史记录失败');
+                }
+            }
+        }
+
+        function updateHistoryCount(count) {
+            const historyCountElement = document.getElementById('historyCount');
+            if (historyCountElement) {
+                historyCountElement.textContent = `对话: ${count} 轮`;
+            }
+        }
+
+        function updateHistoryCountFromServer() {
+            // 从服务器获取历史记录数量
+            fetch('/history')
+                .then(response => response.json())
+                .then(data => {
+                    updateHistoryCount(data.count);
+                })
+                .catch(error => {
+                    console.error('获取历史记录数量失败:', error);
+                });
+        }
+
+        // 页面加载时设置默认模式为激活状态
+        window.addEventListener('load', function() {
+            selectMode('rag');
+            messageInput.focus();
+        });
+
+        // 页面加载时获取历史记录数量
+        window.addEventListener('load', async function() {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+                updateHistoryCount(data.count);
+            } catch (error) {
+                console.error('获取历史记录数量失败:', error);
+            }
+        });
+
+        // 邀请码验证相关函数
+        function showInviteCodeModal() {
+            document.getElementById('inviteCodeModal').style.display = 'block';
+            document.getElementById('inviteCodeInput').focus();
+        }
+
+        function closeInviteCodeModal() {
+            document.getElementById('inviteCodeModal').style.display = 'none';
+            document.getElementById('inviteCodeInput').value = '';
+            document.getElementById('inviteCodeMessage').textContent = '';
+        }
+
+        async function verifyInviteCode() {
+            const inviteCode = document.getElementById('inviteCodeInput').value.trim();
+            if (!inviteCode) {
+                showMessage('请输入邀请码', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/verify_invite_code', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: getCurrentUserId(),
+                        invite_code: inviteCode
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage(data.message, 'success');
+                    closeInviteCodeModal();
+                    // 重新启用输入
+                    messageInput.disabled = false;
+                    sendButton.disabled = false;
+                    messageInput.focus();
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                console.error('验证邀请码失败:', error);
+                showMessage('验证失败，请重试', 'error');
+            }
+        }
+
+        function getCurrentUserId() {
+            // 使用IP地址作为用户ID（简化实现）
+            return 'user_' + Date.now();
+        }
+
+        function showMessage(message, type) {
+            const messageElement = document.getElementById('inviteCodeMessage');
+            messageElement.textContent = message;
+            messageElement.className = `message ${type}`;
+        }
+
+        // 处理邀请码验证的键盘事件
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' && document.getElementById('inviteCodeModal').style.display === 'block') {
+                verifyInviteCode();
+            }
+            if (event.key === 'Escape' && document.getElementById('inviteCodeModal').style.display === 'block') {
+                closeInviteCodeModal();
+            }
+        });
+    </script>
+</body>
+</html>

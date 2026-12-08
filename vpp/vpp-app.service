@@ -1,0 +1,17 @@
+[Unit]
+Description=VPP Application Service
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/ahadeepchain.com/vpp
+ExecStart=/usr/bin/python3 /var/www/ahadeepchain.com/vpp/app.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

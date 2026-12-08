@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 智能助手</title>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: stretch;
+            justify-content: stretch;
+        }
+
+        .chat-container {
+            width: 100%;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 0;
+            box-shadow: none;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .back-to-home {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .back-to-home:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .header-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .avatar.user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .avatar.bot {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .message-content {
+            max-width: 90%;
+            padding: 15px 18px;
+            border-radius: 18px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.bot .message-content {
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 5px;
+        }
+
+        .reasoning-section {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            color: #856404;
+            line-height: 1.6;
+        }
+
+        .reasoning-section strong {
+            color: #d63031;
+        }
+
+        .answer-section {
+            color: #2d3436;
+            line-height: 1.8;
+        }
+
+        .answer-section p {
+            margin: 0 0 12px 0;
+        }
+
+        .answer-section p:last-child {
+            margin-bottom: 0;
+        }
+
+        .answer-section strong {
+            color: #2d3436;
+            font-weight: 600;
+        }
+
+        .answer-section em {
+            font-style: italic;
+            color: #636e72;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 0;
+            color: #666;
+            font-style: italic;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        .chat-input {
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .message-input {
+            width: 100%;
+            min-height: 50px;
+            max-height: 120px;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 16px;
+            resize: none;
+            outline: none;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .send-icon {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 8px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 20px;
+            background: white;
+            color: #666;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .mode-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+            transform: translateY(-1px);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .welcome-message {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            margin: 20px 0;
+        }
+
+        /* 滚动条样式 */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        /* 邀请码对话框样式 */
+        .invite-code-dialog {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .invite-code-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .invite-code-content h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+        
+        .invite-code-content p {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        
+        .invite-code-content input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            text-align: center;
+            transition: border-color 0.3s ease;
+        }
+        
+        .invite-code-content input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .invite-code-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        .verify-btn, .cancel-btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .verify-btn {
+            background: #667eea;
+            color: white;
+        }
+        
+        .verify-btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .cancel-btn {
+            background: #f5f5f5;
+            color: #666;
+        }
+        
+        .cancel-btn:hover {
+            background: #e8e8e8;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .chat-container {
+                width: 100%;
+                height: 100vh;
+            }
+            
+            .message-content {
+                max-width: 95%;
+            }
+            
+            .chat-messages {
+                padding: 10px 5px;
+            }
+            
+            .chat-header {
+                font-size: 1.2rem;
+                padding: 15px;
+            }
+        }
+
+
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="header-left">
+                <img src="logo.jpg" alt="Logo" class="header-logo">
+                <span class="header-title">Deepchain深链智能助手</span>
+            </div>
+            <div class="header-right">
+                <span id="inviteCodeStatus" class="invite-status" style="display: none; color: #4CAF50; font-weight: 600; font-size: 0.9rem;">✅ 邀请码已验证</span>
+                <a href="../" class="back-to-home">← 返回Deepchain</a>
+            </div>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-message">
+                欢迎使用 Aha DeepChain 深链智能助手！🤖<br>
+                我具备强大的推理和分析能力，请提出您的问题。
+            </div>
+        </div>
+        
+        <div class="chat-input">
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <textarea 
+                        id="messageInput" 
+                        class="message-input" 
+                        placeholder="输入您的问题..."
+                        rows="1"
+                    ></textarea>
+                </div>
+                <button id="sendButton" class="send-button" onclick="sendMessage()">
+                    <svg class="send-icon" viewBox="0 0 24 24">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- 模式选择按钮 -->
+            <div class="mode-selector">
+                <button class="mode-btn" data-mode="default" onclick="selectMode('default')">
+                    📚 默认
+                </button>
+                <button class="mode-btn" data-mode="humor" onclick="selectMode('humor')">
+                    😄 幽默
+                </button>
+                <button class="mode-btn" data-mode="funny" onclick="selectMode('funny')">
+                    🤣 搞笑
+                </button>
+                <button class="mode-btn" data-mode="consulting" onclick="selectMode('consulting')">
+                    💼 咨询
+                </button>
+            </div>
+            
+            <!-- 对话历史管理 -->
+            <div class="history-controls" style="margin-top: 10px; display: flex; gap: 8px;">
+                <button class="history-btn" onclick="showHistory()" style="padding: 6px 12px; border: 1px solid #ddd; border-radius: 15px; background: white; cursor: pointer; font-size: 12px;">
+                    📋 查看历史
+                </button>
+                <button class="history-btn" onclick="clearHistory()" style="padding: 6px 12px; border: 1px solid #ddd; border-radius: 15px; background: white; cursor: pointer; font-size: 12px;">
+                    🗑️ 清除历史
+                </button>
+                <button class="history-btn" onclick="clearInviteCodeStatus()" style="padding: 6px 12px; border: 1px solid #ddd; border-radius: 15px; background: white; cursor: pointer; font-size: 12px;">
+                    🔄 重置邀请码
+                </button>
+                <span id="historyCount" style="padding: 6px 12px; color: #666; font-size: 12px;">
+                    对话: 0 轮
+                </span>
+            </div>
+            
+            <!-- 邀请码输入对话框 -->
+            <div id="inviteCodeDialog" class="invite-code-dialog" style="display: none;">
+                <div class="invite-code-content">
+                    <h3>🔐 邀请码验证</h3>
+                    <p>您已达到免费提问次数限制（5次）。请输入邀请码继续使用服务。</p>
+                    <input type="text" id="inviteCodeInput" placeholder="请输入邀请码" maxlength="20">
+                    <div class="invite-code-buttons">
+                        <button onclick="verifyInviteCode()" class="verify-btn">验证</button>
+                        <button onclick="hideInviteCodeDialog()" class="cancel-btn">取消</button>
+                    </div>
+                    <div style="margin-top: 15px; font-size: 0.9rem; color: #666;">
+                        <small>💡 提示：邀请码验证成功后，您将可以无限制使用服务。</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        let selectedMode = 'default'; // 默认模式
+
+        // 自动调整输入框高度
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        // 回车发送消息
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 模式选择函数
+        function selectMode(mode) {
+            selectedMode = mode;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
+        }
+
+        function addMessage(content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = `avatar ${isUser ? 'user' : 'bot'}`;
+            avatar.textContent = isUser ? '我' : 'AI';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            if (isUser) {
+                messageContent.textContent = content;
+            } else {
+                // 处理AI回复，可能包含思考过程
+                messageContent.innerHTML = content;
+            }
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            return messageContent;
+        }
+
+        function addTypingIndicator() {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+            messageDiv.id = 'typingMessage';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar bot';
+            avatar.textContent = 'AI';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'typing-indicator';
+            typingIndicator.innerHTML = `
+                正在思考
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+            
+            messageContent.appendChild(typingIndicator);
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            return messageContent;
+        }
+
+        function removeTypingIndicator() {
+            const typingMessage = document.getElementById('typingMessage');
+            if (typingMessage) {
+                typingMessage.remove();
+            }
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // 根据选择的模式添加标记
+            let finalMessage = message;
+            if (selectedMode === 'humor') {
+                finalMessage = `【幽默】${message}`;
+            } else if (selectedMode === 'funny') {
+                finalMessage = `【搞笑】${message}`;
+            } else if (selectedMode === 'consulting') {
+                finalMessage = `【咨询】${message}`;
+            }
+
+            // 禁用输入和按钮
+            messageInput.disabled = true;
+            sendButton.disabled = true;
+
+            // 添加用户消息
+            addMessage(message, true);
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+
+            // 添加打字指示器
+            const typingContent = addTypingIndicator();
+
+            try {
+                let url = `/chat_r1/ask?question=${encodeURIComponent(finalMessage)}`;
+                const eventSource = new EventSource(url);
+                let reasoningContent = '';
+                let answerContent = '';
+                let isFirstChunk = true;
+                let currentMessageDiv = null;
+
+                eventSource.onmessage = function(event) {
+                    if (event.data === '[DONE]') {
+                        eventSource.close();
+                        removeTypingIndicator();
+                        
+                        // 重新启用输入
+                        messageInput.disabled = false;
+                        sendButton.disabled = false;
+                        messageInput.focus();
+                        
+                        // 更新历史记录数量
+                        updateHistoryCountFromServer();
+                        return;
+                    }
+
+                    const data = JSON.parse(event.data);
+                    console.log('收到数据:', data); // 调试信息
+                    
+                    if (data.content) {
+                        if (isFirstChunk) {
+                            removeTypingIndicator();
+                            currentMessageDiv = addMessage('', false);
+                            isFirstChunk = false;
+                        }
+                        answerContent += data.content;
+                        updateMessageContent(currentMessageDiv, reasoningContent, answerContent);
+                    }
+                    
+
+                    
+                    // 处理错误情况
+                    if (data.error) {
+                        console.error('服务器错误:', data.error);
+                        if (isFirstChunk) {
+                            removeTypingIndicator();
+                            currentMessageDiv = addMessage('抱歉，处理过程中出现错误：' + data.error, false);
+                            isFirstChunk = false;
+                        }
+                    }
+                };
+
+                eventSource.onerror = function(event) {
+                    eventSource.close();
+                    removeTypingIndicator();
+                    
+                    // 检查是否是429错误（请求次数限制）
+                    if (event.target.status === 429) {
+                        // 检查是否已经验证过邀请码
+                        if (!checkInviteCodeStatus()) {
+                            showInviteCodeDialog();
+                        } else {
+                            addMessage('抱歉，您已达到提问次数限制，但邀请码已验证。请稍后再试。', false);
+                        }
+                    } else {
+                        addMessage('抱歉，连接出现问题，请重试。', false);
+                    }
+                    
+                    messageInput.disabled = false;
+                    sendButton.disabled = false;
+                    messageInput.focus();
+                };
+
+            } catch (error) {
+                removeTypingIndicator();
+                addMessage(`错误：${error.message}`, false);
+                messageInput.disabled = false;
+                sendButton.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        function renderKatexInElement(element) {
+            if (window.renderMathInElement) {
+                renderMathInElement(element, {
+                    delimiters: [
+                        {left: "$", right: "$", display: false},
+                        {left: "$$", right: "$$", display: true},
+                        {left: "\\(", right: "\\)", display: false},
+                        {left: "\\[", right: "\\]", display: true}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function updateMessageContent(messageDiv, reasoningContent, answerContent) {
+            if (!messageDiv) return;
+            let finalContent = "";
+            if (answerContent) {
+                // 处理回答内容，移除【回答】标记
+                let cleanAnswer = answerContent.replace(/【回答】/g, '').trim();
+                if (cleanAnswer) {
+                    finalContent = `<div class="answer-section">${formatText(cleanAnswer)}</div>`;
+                }
+            }
+            messageDiv.innerHTML = finalContent;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            // KaTeX公式渲染
+            renderKatexInElement(messageDiv);
+        }
+
+        function formatText(text) {
+            // 处理Markdown格式
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // 加粗
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')              // 斜体
+                .replace(/•\s*(.*)/g, '• $1')                      // 列表项
+                .replace(/\n\n/g, '</p><p>')                       // 段落分隔
+                .replace(/\n/g, '<br>')                            // 换行
+                .replace(/^(.*)/, '<p>$1')                         // 开始段落
+                .replace(/(.*)$/, '$1</p>');                       // 结束段落
+        }
+
+
+
+        // 历史记录管理函数
+        async function showHistory() {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+                
+                if (data.history && data.history.length > 0) {
+                    let historyText = `📋 对话历史 (共${data.count}轮):\n\n`;
+                    data.history.forEach((conv, index) => {
+                        historyText += `${index + 1}. 用户: ${conv.user}\n`;
+                        historyText += `   助手: ${conv.assistant.substring(0, 100)}...\n\n`;
+                    });
+                    alert(historyText);
+                } else {
+                    alert('暂无对话历史');
+                }
+            } catch (error) {
+                console.error('获取历史记录失败:', error);
+                alert('获取历史记录失败');
+            }
+        }
+
+        async function clearHistory() {
+            if (confirm('确定要清除所有对话历史吗？')) {
+                try {
+                    const response = await fetch('/clear_history');
+                    const data = await response.json();
+                    alert(data.message);
+                    updateHistoryCount(0);
+                } catch (error) {
+                    console.error('清除历史记录失败:', error);
+                    alert('清除历史记录失败');
+                }
+            }
+        }
+
+        function updateHistoryCount(count) {
+            const historyCountElement = document.getElementById('historyCount');
+            if (historyCountElement) {
+                historyCountElement.textContent = `对话: ${count} 轮`;
+            }
+        }
+
+        function updateHistoryCountFromServer() {
+            // 从服务器获取历史记录数量
+            fetch('/history')
+                .then(response => response.json())
+                .then(data => {
+                    updateHistoryCount(data.count);
+                })
+                .catch(error => {
+                    console.error('获取历史记录数量失败:', error);
+                });
+        }
+
+        // 页面加载时设置默认模式为激活状态
+        window.addEventListener('load', function() {
+            selectMode('default');
+            messageInput.focus();
+            
+            // 检查邀请码验证状态
+            checkInviteCodeStatus();
+        });
+
+        // 页面加载时获取历史记录数量
+        window.addEventListener('load', async function() {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+                updateHistoryCount(data.count);
+            } catch (error) {
+                console.error('获取历史记录数量失败:', error);
+            }
+        });
+        
+        // 邀请码验证相关函数
+        function showInviteCodeDialog() {
+            // 检查是否已经验证过邀请码
+            if (localStorage.getItem('inviteCodeVerified') === 'true') {
+                console.log('邀请码已验证，跳过对话框显示');
+                return; // 如果已验证，直接返回
+            }
+            console.log('显示邀请码验证对话框');
+            document.getElementById('inviteCodeDialog').style.display = 'flex';
+            document.getElementById('inviteCodeInput').focus();
+        }
+        
+        function hideInviteCodeDialog() {
+            document.getElementById('inviteCodeDialog').style.display = 'none';
+            document.getElementById('inviteCodeInput').value = '';
+        }
+        
+        async function verifyInviteCode() {
+            const inviteCode = document.getElementById('inviteCodeInput').value.trim();
+            if (!inviteCode) {
+                alert('请输入邀请码');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/chat_r1/verify_invite_code', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ invite_code: inviteCode })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.status === 'success') {
+                    // 保存验证状态到本地存储
+                    localStorage.setItem('inviteCodeVerified', 'true');
+                    localStorage.setItem('inviteCodeVerifiedAt', new Date().toISOString());
+                    
+                    // 更新页面状态显示
+                    checkInviteCodeStatus();
+                    
+                    alert('邀请码验证成功！您现在可以无限制使用服务。');
+                    hideInviteCodeDialog();
+                    // 重新启用输入
+                    messageInput.disabled = false;
+                    sendButton.disabled = false;
+                    messageInput.focus();
+                } else {
+                    alert(data.error || '邀请码验证失败，请检查后重试。');
+                }
+            } catch (error) {
+                console.error('验证邀请码失败:', error);
+                alert('验证失败，请重试。');
+            }
+        }
+        
+        // 检查邀请码验证状态
+        function checkInviteCodeStatus() {
+            const isVerified = localStorage.getItem('inviteCodeVerified') === 'true';
+            const statusElement = document.getElementById('inviteCodeStatus');
+            
+            if (isVerified) {
+                console.log('邀请码已验证，无需重复验证');
+                if (statusElement) {
+                    statusElement.style.display = 'inline';
+                }
+            } else {
+                if (statusElement) {
+                    statusElement.style.display = 'none';
+                }
+            }
+            return isVerified;
+        }
+        
+        // 清除邀请码验证状态（用于测试或重置）
+        function clearInviteCodeStatus() {
+            localStorage.removeItem('inviteCodeVerified');
+            localStorage.removeItem('inviteCodeVerifiedAt');
+            console.log('邀请码验证状态已清除');
+            
+            // 更新页面状态显示
+            checkInviteCodeStatus();
+            
+            // 显示确认消息
+            alert('邀请码验证状态已清除，您可以重新验证。');
+        }
+        
+        // 回车键验证邀请码
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && document.getElementById('inviteCodeDialog').style.display === 'flex') {
+                verifyInviteCode();
+            }
+        });
+    </script>
+</body>
+</html>
